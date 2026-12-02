@@ -1,16 +1,13 @@
-import gzip
+"""Count article-to-article link records in a Clickstream dump."""
+
 import sys
+
+from clickstream import iter_link_records
 
 
 def count_link_records(path):
-    """Count article-to-article link rows in a compressed Clickstream TSV."""
-    link_rows = 0
-    with gzip.open(path, "rt", encoding="utf-8") as source:
-        for row in source:
-            _, _, transition_type, _ = row.rstrip("\r\n").split("\t")
-            if transition_type == "link":
-                link_rows += 1
-    return link_rows
+    """Return the number of link records in the compressed TSV."""
+    return sum(1 for _ in iter_link_records(path))
 
 
 if __name__ == "__main__":
