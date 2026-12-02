@@ -26,3 +26,11 @@ class ClickstreamGraph:
     def neighbors(self, article):
         """Return a view of (destination, count) pairs for a known article."""
         return self._outgoing[article].items()
+
+    def __len__(self):
+        """Return the number of articles in the graph."""
+        return len(self._outgoing)
+
+    def edge_count(self):
+        """Return the number of distinct directed edges."""
+        return sum(len(neighbors) for neighbors in self._outgoing.values())
