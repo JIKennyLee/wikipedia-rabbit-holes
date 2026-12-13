@@ -1,41 +1,61 @@
 # Wikipedia Rabbit Holes
 
-This project compares two routes between English Wikipedia articles: the route with the fewest clicks and the route favored by a model of observed article-to-article transitions.
+Compare the fewest-click route between two English Wikipedia articles with the route
+favored by observed navigation patterns. The terminal menu also ranks common next
+hops and explores which articles you can reach within a click limit.
 
-The first milestone is to load Wikimedia's October 2026 English Wikipedia Clickstream and count the article-to-article link records.
+## Set up and run
 
-## Run the Clickstream data check
-
-From the directory that contains your repository checkout, download the October 2026 English Wikipedia Clickstream.
-
-```bash
-wget https://dumps.wikimedia.org/other/clickstream/2026-10/clickstream-enwiki-2026-10.tsv.gz
-```
-
-From the repository root, run:
+The commands below use a macOS or Linux shell with Git, Python 3.12 and `curl`.
+The app uses the Python standard library. The virtual environment isolates pytest.
 
 ```bash
-python3 count_links.py ../clickstream-enwiki-2026-10.tsv.gz
+git clone https://github.com/JIKennyLee/wikipedia-rabbit-holes.git
+cd wikipedia-rabbit-holes
+python3 -m venv ../wikipedia-rabbit-holes-venv
+source ../wikipedia-rabbit-holes-venv/bin/activate
+python -m pip install pytest==9.2.0
 ```
 
-The expected output for this release is `Link records: 21,809,417`.
-
-## Explore the Clickstream
-
-From the repository root, start the menu with the downloaded data file.
+Download the October 2026 English Wikipedia Clickstream, about 443 MiB. The download
+script puts the compressed file next to the checkout. It reuses a file at that path
+if you already have it. [Wikimedia Clickstream release](https://dumps.wikimedia.org/other/clickstream/2026-10/)
 
 ```bash
-python3 cli.py ../clickstream-enwiki-2026-10.tsv.gz --min-count 1000
+sh download_data.sh
 ```
 
-The menu loads the graph once. You can switch between three ways to explore it.
+From the repository root, run the test suite and start the menu.
 
-1. **Common next hops** lists the most frequently observed transitions out of one article.
-2. **Compare routes** shows the fewest-click route and the route with the highest modeled
-   probability, along with the click count and modeled probability of each route.
-3. **Explore by click distance** reports how many articles first become reachable at each
-   distance up to your limit, with a few examples per distance.
+```bash
+python -m pytest -q
+python cli.py ../clickstream-enwiki-2026-10.tsv.gz --min-count 1000
+```
 
-Enter article titles with the capitalization used in the dataset. Spaces in titles are
-converted to underscores. The transition model uses only the outgoing links retained at
-the chosen minimum count.
+All five tests should pass. The release and threshold above should load 159,811
+articles and 259,644 directed edges. The program reads the compressed dataset once
+at startup, so the menu takes a moment to appear.
+
+## Try the three menu options
+
+1. **Common next hops.** Enter `United States` to see its top observed destinations.
+2. **Compare routes.** Enter `United States` and then `Contiguous United States`.
+   BFS takes one click at about 0.92% modeled probability. Dijkstra takes two clicks
+   through `North America` at about 1.46%.
+3. **Explore by click distance.** Enter `United States` and a limit of `2`. The
+   results show 127 articles first reached in one click and 1,163 additional articles
+   first reached in two clicks. Enter `0` at the main menu to exit.
+
+Use the title capitalization shown in Wikipedia. The menu accepts spaces in place of
+underscores. Modeled probabilities use only the outgoing links retained at the chosen
+threshold. See the [project specification](SPEC.md) for the data and routing contracts.
+
+## Reproduce the data and routing checks
+
+The first command reports `Link records: 21,809,417`. The second command runs the
+test associated with the specification’s falsification line.
+
+```bash
+python count_links.py ../clickstream-enwiki-2026-10.tsv.gz
+python -m pytest -q test_routes.py::test_most_likely_route_uses_more_clicks
+```
